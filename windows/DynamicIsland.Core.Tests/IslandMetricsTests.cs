@@ -39,6 +39,15 @@ public class IslandMetricsTests
     }
 
     [Fact]
+    public void ExpandedAgentUsesTheWideApprovalCard()
+    {
+        var size = IslandMetrics.For(new Activity("a", ActivityKind.Agent, state: ActivityState.Expanded));
+
+        Assert.Equal(new CapsuleSize(560, 176, 28, 0), size);
+        Assert.Equal(new CapsuleSize(480, 152, 24, 0), IslandMetrics.ExpandedAgentRingkas);
+    }
+
+    [Fact]
     public void CapsuleFloatsEightPixelsFromTop()
     {
         Assert.Equal(8, IslandMetrics.FloatingTopInset);

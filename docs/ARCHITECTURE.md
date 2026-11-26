@@ -30,7 +30,7 @@ DynamicIsland.Core (net8.0, tanpa UI)
   └── Strings, Lyrics, LyricsFiles
         ▲
         │ dites oleh
-DynamicIsland.Core.Tests (xunit, 307 tes)
+DynamicIsland.Core.Tests (xunit, 316 tes)
 ```
 
 Aturan pemisahan: **Core tidak boleh menyentuh WPF atau P/Invoke.** Semua yang
@@ -48,7 +48,8 @@ logika antrean/state/timer bisa dites tanpa mesin Windows.
 4. `IslandViewModel` meneruskan presentasi ke binding WPF; `IslandWindow`
    menyesuaikan ukuran/posisi dan menjalankan animasi pegas.
 5. `DispatcherTimer` 100 ms memanggil `Tick()`: mencabut alert kedaluwarsa,
-   menciutkan expanded setelah 4 detik, dan menerbitkan ulang presentasi.
+   menciutkan expanded setelah 4 detik (kecuali kartu `Pinned` seperti izin
+   agen), dan menerbitkan ulang presentasi.
 
 Semua monitor dan timer berjalan di Dispatcher UI. Pekerjaan lambat (publish,
 I/O) berjalan di thread lain dan hasilnya dikembalikan lewat
@@ -84,13 +85,32 @@ I/O) berjalan di thread lain dan hasilnya dikembalikan lewat
 | `%TEMP%\dynamic-island.log` | log uji manual |
 | `%TEMP%\dynamic-island.ics` | kalender uji (bisa dialihkan `ISLAND_ICS`) |
 | `%APPDATA%\DynamicIsland\app-profiles.json` | posisi/opacity terakhir per aplikasi (bisa dialihkan `ISLAND_APP_PROFILES`) |
-| `%APPDATA%\DynamicIsland\agent-status.json` | status agen lokal yang ditulis alat pengguna |
-| `%APPDATA%\DynamicIsland\agent-response.json` | jawaban setuju/tolak untuk alat agen |
+| `%APPDATA%\DynamicIsland\agents\<sesi>.json` | status satu sesi agen; hook Claude Code menulis satu berkas per sesi |
+| `%APPDATA%\DynamicIsland\agents\response-<id>.json` | jawaban setuju/tolak/pertanyaan untuk satu permintaan agen |
+| `%APPDATA%\DynamicIsland\agent-status.json` | fallback status agen tunggal (alat lama dan uji kartu) |
 | `%APPDATA%\DynamicIsland\island-hook.ps1` / `.cmd` | skrip relay hook Claude Code (dipasang dari Pengaturan) |
 | `~/.claude/settings.json` | entri hook `island-hook` untuk Claude Code (cadangan `.bak` dibuat dulu) |
+| `%APPDATA%\DynamicIsland\assistant-chat.json` | riwayat chat asisten (opt-in, maksimal 40 pesan; bisa dialihkan `ISLAND_ASSISTANT_CHAT`) |
 | `%APPDATA%\DynamicIsland\commands.json` | perintah terminal yang didaftarkan pengguna |
 | `%APPDATA%\DynamicIsland\plugins\*\plugin.json` | manifest plugin dan izin yang diminta |
 | `Pictures\DynamicIsland\*.png` | hasil tangkapan layar |
+
+## Relay agen AI
+
+`ClaudeHookManager` menanam `island-hook.ps1` dari resource assembly dan
+mendaftarkannya ke `~/.claude/settings.json` untuk `PermissionRequest`,
+`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, dan `SessionEnd`. Skrip menulis
+satu berkas per `session_id` di `agents`, menyimpan delapan langkah terakhir
+(nama berkas dan `+/-` baris), lalu menunggu `response-<request-id>.json` selama
+25 detik untuk izin atau `AskUserQuestion`. Bila tidak ada jawaban, skrip tidak
+mengeluarkan keputusan supaya prompt terminal tetap muncul. `AgentMonitor`
+membaca semua sesi, memilih permintaan terbaru, menampilkan chip per sesi, dan
+membuka terminal di `cwd` sesi. `SessionEnd` menulis state `done`; `AgentMonitor`
+menyimpan waktu mulai, menampilkan kartu selesai + durasi selama 8 detik, lalu
+menghapus berkas sesi. Hook menghitung hunk singkat (konteks tiga
+baris) dari `old_string`/`new_string`; tombol **Diff** membuka `DiffWindow`
+baca-saja tanpa menyentuh berkas asli. Berkas tunggal `agent-status.json` tetap
+dibaca sebagai fallback untuk alat lama.
 
 ## Mode tidak mengganggu (Tahap 4)
 

@@ -248,11 +248,11 @@ sensitif mati secara bawaan; tidak ada kegagalan yang didiamkan.
 
 | Modul | Saklar | Perilaku |
 |---|---|---|
-| Status agen AI | Pengaturan (mati bawaan) | Membaca `%APPDATA%\DynamicIsland\agent-status.json` tiap 2 detik: alat, state, token terpakai, dan permintaan izin. **Setujui/Tolak** menulis `agent-response.json` di folder yang sama. Tanpa kunci API dan tanpa internet. Hook Claude Code bisa dipasang dari Pengaturan (lihat di bawah) |
+| Status agen AI | Pengaturan (mati bawaan) | Membaca `%APPDATA%\DynamicIsland\agents\*.json` tiap 2 detik: satu berkas per sesi Claude Code, berisi alat, state, token terpakai, langkah terakhir (+/- baris), diff singkat, dan permintaan izin/pertanyaan. Chip sesi muncul bila ada lebih dari satu terminal dan memakai titik warna stabil per sesi; kartu bergaya Coucou menampilkan perintah dan tombol **Tolak/Izinkan/Selalu**, plus **Diff** untuk membaca diff penuh dan **Terminal** untuk membuka folder kerja sesi (pada permintaan yang menunggu, tombol ini mengembalikan keputusan ke prompt CLI). Saat sesi berakhir, kartu **selesai** dengan durasi tampil sekitar 8 detik. Kartu tetap terbuka sampai dijawab. Jawaban menulis `response-<id>.json` di folder `agents`. Berkas tunggal lama `agent-status.json` tetap dibaca sebagai fallback. Tanpa kunci API dan tanpa internet. Hook Claude Code bisa dipasang dari Pengaturan (lihat di bawah) |
 | Terminal cepat | Pengaturan + `commands.json` | Hanya perintah yang didaftarkan pengguna; dijalankan dari palette setelah konfirmasi. Tidak ada eksekusi dari sumber luar |
 | Tangkapan layar | Pengaturan (bawaan aktif) | Palette → **Tangkapan layar cepat** menyimpan PNG ke `Pictures\DynamicIsland`. Rekaman layar belum ada |
 | Ticker RSS | Pengaturan + URL (mati bawaan) | Judul dan tautan saja, diperbarui tiap 15 menit; kegagalan jaringan tampil di kapsul |
-| Asisten AI | Pengaturan (mati bawaan) | Jendela OpenAI-compatible; kunci API hanya di memori dan tidak disimpan. Tidak ada yang dikirim sebelum **Kirim** |
+| Asisten AI | Pengaturan (mati bawaan) | Jendela chat multi-turn dengan riwayat gelembung, pilihan penyedia: OpenAI, Claude, Gemini, DeepSeek, Qwen, Moonshot, Ollama, dan LM Studio. Endpoint/model bisa diubah; penyedia lokal boleh tanpa kunci. **Stop** membatalkan permintaan, **Obrolan baru** mengosongkan konteks, Enter mengirim dan Shift+Enter membuat baris baru. Riwayat bisa disimpan opt-in di `%APPDATA%\DynamicIsland\assistant-chat.json`; mematikan opsi menghapus berkasnya. Kunci API hanya di memori dan tidak disimpan; tidak ada yang dikirim sebelum **Kirim** |
 | Plugin lokal | Pengaturan (mati bawaan) | Hanya `plugin.json` di `%APPDATA%\DynamicIsland\plugins` dengan izin `activity.show`/`ui.notify`. Plugin berjalan di proses ini; hanya pasang yang dipercaya |
 
 ### Integrasi Claude Code (hook relay)
@@ -265,42 +265,51 @@ hook ke `~/.claude/settings.json` (cadangan `.bak` bertanggal dibuat lebih dulu)
 dan **Lepas Hook Claude Code** menghapus hanya entri milik `island-hook` tanpa
 menyentuh hook lain.
 
-Event yang diteruskan: `UserPromptSubmit` (bekerja), `PreToolUse` (nama alat),
-`PermissionRequest` (kartu izin), dan `SessionEnd` (idle). Saat kartu izin
-muncul, hook menunggu jawaban **Setujui/Tolak** paling lama 25 detik; bila tidak
-ada jawaban, hook mengembalikan `ask` supaya prompt izin normal Claude Code
-tetap muncul. **Uji Kartu Izin** menulis satu permintaan palsu agar kartu bisa
-dicoba tanpa menjalankan Claude Code.
+Event yang diteruskan: `UserPromptSubmit` (mulai bekerja dan mengosongkan
+langkah), `PreToolUse` (nama alat dan pertanyaan),`PostToolUse` (langkah +
+  diff), `PermissionRequest` (kartu izin), dan `SessionEnd` (selesai + durasi). Setiap sesi
+menulis berkasnya sendiri di `agents`, jadi beberapa terminal Claude Code bisa
+berjalan bersamaan tanpa saling menimpa. Saat kartu izin atau pertanyaan muncul,
+hook menunggu jawaban paling lama 25 detik; bila tidak ada jawaban, hook tidak
+mengeluarkan keputusan dan prompt normal Claude Code tetap muncul. **Selalu**
+hanya tampil bila Claude Code mengirim `permission_suggestions`, dan hook
+menggemakan saran itu sebagai `updatedPermissions`.`AskUserQuestion` tampil sebagai pilihan tombol (termasuk multi-select) dan
+dijawab lewat `updatedInput.questions` + `updatedInput.answers`. Tombol
+**Terminal** pada kartu izin menulis `fallback` agar hook langsung keluar dan
+prompt CLI asli muncul. **Uji Kartu Izin** menulis satu permintaan palsu agar
+kartu bisa dicoba tanpa menjalankan Claude Code.
 
 ### Uji manual Tahap 5c
 
 ```powershell
-# Status agen: tulis berkas, lalu nyalakan saklar Status agen AI
-$agent = "$env:APPDATA\DynamicIsland\agent-status.json"
-'{"tool":"Claude Code","state":"waiting","used":120000,"limit":200000,"request":{"id":"uji-1","summary":"Izinkan ubah berkas"}}' | Set-Content $agent
+# Status agen: tulis satu berkas sesi, lalu nyalakan saklar Status agen AI
+New-Item -ItemType Directory -Force "$env:APPDATA\DynamicIsland\agents" | Out-Null
+$agent = "$env:APPDATA\DynamicIsland\agents\uji.json"
+'{"tool":"Claude Code","session_id":"uji","cwd":"C:\\Proyek","state":"waiting","used":120000,"limit":200000,"steps":[{"tool":"Edit","summary":"Edit: Program.cs","added":4,"removed":1}],"request":{"id":"uji-1","summary":"Izinkan ubah berkas","detail":"Edit Program.cs","can_always":true}}' | Set-Content $agent
 
 # Terminal: daftarkan satu perintah, lalu cari namanya di Ctrl+Alt+V
 '[{"Name":"Build","FileName":"dotnet","Arguments":"build","Confirm":true}]' | Set-Content "$env:APPDATA\DynamicIsland\commands.json"
 ```
 
-- **Pengaturan → Status agen AI → Uji Kartu Izin** → kartu izin muncul di kapsul; **Setujui** menulis `agent-response.json` berisi `"approved": true`, dan kartu hilang.
+- **Pengaturan → Status agen AI → Uji Kartu Izin** → kartu izin muncul di kapsul; **Izinkan** menulis respons berisi `"approved": true`, **Selalu** menambahkan `"always": true`, dan kartu hilang. Dengan beberapa berkas sesi, chip nama proyek muncul; klik chip untuk berpindah kartu. **Diff** membuka jendela baca-saja berisi hunk terakhir (Esc menutup), dan **Terminal** membuka `wt.exe` (fallback `cmd.exe`) di `cwd` sesi.
 - **Ctrl+Alt+V** → `Build` → konfirmasi Ya → `dotnet build` berjalan tanpa shell.
 - **Ctrl+Alt+V** → `Tangkapan layar cepat` → PNG muncul di Pictures dan kapsul memberi umpan balik.
 - Nyalakan **Ticker RSS**, isi URL feed, tunggu ≤ 15 menit (atau mulai ulang app) → judul berputar tiap 8 detik.
-- Nyalakan **Asisten AI**, buka palette → **Asisten AI**, isi endpoint dan kunci, lalu kirim satu pertanyaan.
+- Nyalakan **Asisten AI**, buka palette → **Asisten AI**, pilih penyedia (misalnya OpenAI atau Ollama), isi kunci bila perlu, lalu kirim pertanyaan. Memilih penyedia mengisi endpoint dan model bawaannya; keduanya tetap bisa diedit. Kirim pertanyaan lanjutan untuk menguji konteks; **Stop** membatalkan permintaan dan **Obrolan baru** memulai konteks kosong. Nyalakan **Simpan riwayat obrolan** untuk memuat percakapan saat jendela dibuka lagi.
 
 ### Izin dan data Tahap 5c
 
 - Status agen dan terminal hanya membaca berkas lokal yang Anda tulis sendiri; tidak ada jaringan.
 - Ticker mengirim satu GET HTTPS ke URL feed pilihan Anda tiap 15 menit. Mati bawaan.
-- Asisten mengirim pertanyaan dan kunci Bearer hanya ke endpoint yang Anda isi, hanya saat **Kirim**. Kunci tidak disimpan.
+- Asisten mengirim pertanyaan dan kunci hanya ke endpoint/penyedia yang Anda pilih, hanya saat **Kirim**. OpenAI-compatible memakai header Bearer; Claude memakai `x-api-key` + `anthropic-version`; Gemini memakai `?key=`. Kunci tidak disimpan.
 - Tangkapan layar menulis PNG ke Pictures; tidak diunggah.
 - Plugin hanya dimuat dari folder pengguna dan hanya izin yang dikenal; plugin berjalan in-process, jadi tidak ada sandbox penuh.
 
 ### Batasan Tahap 5c
 
 - Rekaman layar belum diimplementasikan; hanya tangkapan layar.
-- Relay hook hanya untuk Claude Code; alat agen lain harus menulis `agent-status.json` sendiri. Hook butuh PowerShell dan baru aktif saat sesi Claude Code berikutnya.
+- Relay hook hanya untuk Claude Code; alat agen lain harus menulis `agents\*.json` sendiri (atau `agent-status.json` lama). Hook butuh PowerShell dan baru aktif saat sesi Claude Code berikutnya.
+- `AskUserQuestion` mendukung satu sampai empat pertanyaan, pilihan tunggal, dan multi-select lewat tombol. Untuk jawaban teks bebas, tekan **Terminal**: hook langsung keluar tanpa keputusan dan prompt CLI asli muncul (tidak perlu menunggu 25 detik).
 - Ticker hanya RSS/Atom, bukan kurs atau harga khusus.
 - Plugin berjalan dengan kepercayaan penuh setelah manifest lolos; toko tema/komunitas tetap ditunda.
 
@@ -478,7 +487,7 @@ sedang fokus lewat `GetForegroundWindow`/`GetWindowRect` (tanpa hook keyboard
 atau mouse, tanpa hak admin), sekali per detik. Now Playing dibaca lewat API
 Windows `SystemMediaTransportControls` untuk pemutar yang sedang aktif; app
 tidak merekam audio. Berkas yang ditulis app hanya di `%APPDATA%\DynamicIsland`
-(pengaturan, `agent-response.json`, `commands.json`, `notes.json`, skrip hook)
+(pengaturan, `agents\response-*.json`, `commands.json`, `notes.json`, skrip hook, dan `assistant-chat.json` bila riwayat chat diaktifkan)
 dan, bila hook dipasang, satu entri `island-hook` di `~/.claude/settings.json`
 beserta cadangan `.bak`-nya.
 

@@ -61,6 +61,7 @@ public class ClaudeHookManagerTests : IDisposable
         Assert.Equal("opus", root?["model"]?.ToString());
         Assert.NotNull(root?["hooks"]?["PermissionRequest"]);
         Assert.NotNull(root?["hooks"]?["PreToolUse"]);
+        Assert.NotNull(root?["hooks"]?["PostToolUse"]);
         Assert.NotNull(root?["hooks"]?["UserPromptSubmit"]);
         Assert.NotNull(root?["hooks"]?["SessionEnd"]);
     }
@@ -129,6 +130,22 @@ public class ClaudeHookManagerTests : IDisposable
         var ps1Content = File.ReadAllText(ps1);
         Assert.Contains("hook_event_name", ps1Content);
         Assert.Contains("PermissionRequest", ps1Content);
-        Assert.Contains("agent-status.json", ps1Content);
+        Assert.Contains("'agents'", ps1Content);
+        Assert.Contains("response-", ps1Content);
+    }
+
+    [Fact]
+    public void HookScriptUsesPermissionRequestDecisionSchema()
+    {
+        var script = ClaudeHookManager.GenerateHookScriptContent();
+
+        Assert.Contains("hookEventName = 'PermissionRequest'", script);
+        Assert.Contains("behavior = 'allow'", script);
+        Assert.Contains("behavior = 'deny'", script);
+        Assert.Contains("updatedPermissions", script);
+        Assert.Contains("can_always", script);
+        Assert.Contains("hookEventName = 'PreToolUse'", script);
+        Assert.Contains("permissionDecision = 'allow'", script);
+        Assert.Contains("updatedInput", script);
     }
 }

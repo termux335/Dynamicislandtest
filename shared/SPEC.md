@@ -14,13 +14,13 @@ Activity {
   state: ActivityState  // minimal | compact | expanded
   title: string
   subtitle: string?
-  progress: Double?     // 0.0..1.0, hanya untuk kind yang punya progres
-  actions: [Action]
-  isLive: Bool          // true = Live Activity, false = Transient Alert
+  progress: Double?     // 0.0..1.0, hanya untuk kind yang punya progres  actions: [Action]
+  isLive: Bool            // true = Live Activity, false = Transient Alert
   expiresAt: Instant?   // hanya untuk Transient Alert
+  pinned: Bool          // true = expanded tidak ciut otomatis (kartu izin agen)
 }
 
-Kind: media | timer | call | download | order | notification | battery | device | calendar
+Kind: media | timer | call | download | order | notification | battery | device | calendar | agent
 
 Action {
   id: string
@@ -42,6 +42,7 @@ Nilai ini dipakai bila pemanggil tidak memberi prioritas eksplisit.
 | download     | 50        | Live      |
 | calendar     | 40        | Live      |
 | notification | 30        | Transient |
+| agent        | 30        | Live      |
 | device       | 20        | Transient |
 | battery      | 10        | Transient |
 
@@ -87,7 +88,8 @@ minimal <-> compact <-> expanded
 
 - State awal saat aktivitas masuk: `compact`.
 - **Ciut otomatis**: setelah 4 detik tanpa interaksi, `expanded` turun ke
-  `compact`. `minimal` tidak pernah naik sendiri.
+  `compact`, kecuali aktivitas `pinned` (kartu izin agen yang menunggu jawaban).
+  `minimal` tidak pernah naik sendiri.
 - **Membuka**: interaksi pengguna (klik/ketuk) menaikkan `compact` ke
   `expanded`, dan `minimal` ke `compact` lebih dulu.
 - **Laptop**: gulir di atas kapsul = lagu berikutnya/sebelumnya, dan pukul-tahan
@@ -112,6 +114,7 @@ minimal <-> compact <-> expanded
 | Expanded notifikasi  | 312 x 84 px     | radius 28                                |
 | Shelf                | 312 x 84 px     | garis putus-putus                        |
 | Aksi cepat           | 312 x 64 px     | tekan-tahan, dapat dikustomisasi di quick-actions.json |
+| Expanded agen        | 560 x 176 px    | kartu izin bergaya Coucou: wajah, chip sesi, perintah/langkah, Tolak/Izinkan/Selalu/Diff/Terminal |
 
 Posisi: di tengah atas layar utama. Windows tidak punya notch, jadi kapsul
 selalu mengambang dengan jarak 8 px dari tepi atas layar.

@@ -193,7 +193,7 @@ public sealed class IslandController
         var current = now();
         foreach (var id in Queue.PurgeExpired(current)) basePriorities.Remove(id);
 
-        if (Queue.Primary is { State: ActivityState.Expanded } primary
+        if (Queue.Primary is { State: ActivityState.Expanded, Pinned: false } primary
             && expandedAt is { } start
             && current >= start + AutoCollapseDelay)
         {

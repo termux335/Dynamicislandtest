@@ -86,6 +86,7 @@ public partial class SettingsWindow : Window
         TickerCheck.IsChecked = model.TickerEnabled;
         TickerUrlBox.Text = model.TickerUrl;
         AssistantCheck.IsChecked = model.AssistantEnabled;
+        AssistantRememberCheck.IsChecked = model.AssistantRememberChat;
         PluginsCheck.IsChecked = model.PluginsEnabled;
 
         ready = true;
@@ -402,25 +403,33 @@ public partial class SettingsWindow : Window
 
     private void ClaudeHookTest_Click(object sender, RoutedEventArgs e)
     {
-        var dir = ClaudeHookManager.DefaultHooksDirectory;
+        var dir = AgentSessionStore.DefaultDirectory;
         if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
 
-        var statusPath = Path.Combine(dir, "agent-status.json");
         var reqId = "test-" + Guid.NewGuid().ToString("N")[..6];
         var testStatus = new
         {
             tool = "Claude Code",
+            session_id = "uji",
+            cwd = Environment.CurrentDirectory,
             state = "waiting",
+            steps = new[]
+            {
+                new { tool = "Edit", summary = "Edit: IslandWindow.xaml", added = 4, removed = 1 },
+            },
             request = new
             {
                 id = reqId,
                 summary = "Bash: git push origin main",
-                detail = "git push origin main"
+                detail = "git push origin main",
+                can_always = true
             },
             updated_at = DateTimeOffset.Now.ToString("o")
         };
 
-        File.WriteAllText(statusPath, JsonSerializer.Serialize(testStatus, JsonWriteOptions));
+        File.WriteAllText(
+            AgentSessionStore.StatusPathFor(dir, "uji"),
+            JsonSerializer.Serialize(testStatus, JsonWriteOptions));
     }
 
     private void Terminal_Changed(object sender, RoutedEventArgs e)
@@ -499,6 +508,14 @@ public partial class SettingsWindow : Window
         }
 
         model.AssistantEnabled = AssistantCheck.IsChecked == true;
+    }
+
+    private void AssistantRemember_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!ready) return;
+
+        model.AssistantRememberChat = AssistantRememberCheck.IsChecked == true;
+        if (!model.AssistantRememberChat) AssistantChatStore.Clear();
     }
 
     private void Plugins_Changed(object sender, RoutedEventArgs e)

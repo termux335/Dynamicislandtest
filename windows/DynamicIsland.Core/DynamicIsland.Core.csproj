@@ -13,6 +13,7 @@
   <ItemGroup>
     <EmbeddedResource Include="strings-indonesia.json" LogicalName="DynamicIsland.Core.strings.indonesia.json" />
     <EmbeddedResource Include="strings-english.json" LogicalName="DynamicIsland.Core.strings.english.json" />
+    <EmbeddedResource Include="island-hook.ps1" LogicalName="DynamicIsland.Core.island-hook.ps1" />
   </ItemGroup>
 
 </Project>

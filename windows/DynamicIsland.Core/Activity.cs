@@ -12,6 +12,7 @@ public enum ActivityKind
     Battery,
     Device,
     Calendar,
+    Agent,
 }
 
 /// <summary>Tiga ukuran tampilan kapsul.</summary>
@@ -34,6 +35,7 @@ public static class ActivityKindExtensions
         ActivityKind.Download => 50,
         ActivityKind.Calendar => 40,
         ActivityKind.Notification => 30,
+        ActivityKind.Agent => 30,
         ActivityKind.Device => 20,
         ActivityKind.Battery => 10,
         _ => 0,
@@ -113,7 +115,8 @@ public sealed record Activity
         TimeSpan? position = null,
         TimeSpan? duration = null,
         string? caption = null,
-        bool? isCritical = null)
+        bool? isCritical = null,
+        bool pinned = false)
     {
         Id = id;
         Kind = kind;
@@ -129,6 +132,7 @@ public sealed record Activity
         Duration = duration;
         Caption = caption;
         IsCritical = isCritical ?? kind == ActivityKind.Call;
+        Pinned = pinned;
     }
 
     public string Id { get; init; }
@@ -164,4 +168,10 @@ public sealed record Activity
     /// kritis. Panggilan selalu kritis; baterai sangat rendah menandai dirinya.
     /// </summary>
     public bool IsCritical { get; init; }
+
+    /// <summary>
+    /// Kartu tidak boleh ciut sendiri. Dipakai kartu izin agen supaya tombol
+    /// tetap tersedia sampai pengguna menjawab.
+    /// </summary>
+    public bool Pinned { get; init; }
 }

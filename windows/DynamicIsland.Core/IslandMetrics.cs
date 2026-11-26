@@ -39,6 +39,14 @@ public static class IslandMetrics
 
     public static readonly CapsuleSize ExpandedRingkas = new(400, 128, 24, 0);
 
+    /// <summary>
+    /// Kartu izin agen memakai tata letak Coucou: wajah di kiri, perintah di
+    /// tengah, dan tiga tombol keputusan. Sedikit lebih lebar dari kartu biasa.
+    /// </summary>
+    public static readonly CapsuleSize ExpandedAgent = new(560, 176, 28, 0);
+
+    public static readonly CapsuleSize ExpandedAgentRingkas = new(480, 152, 24, 0);
+
     public static readonly CapsuleSize Shelf = new(312, 84, 20, 0);
 
     public static readonly CapsuleSize QuickActions = new(312, 64, 20, 0);
@@ -59,12 +67,18 @@ public static class IslandMetrics
         var minimal = Idle(mode);
         var expanded = mode == DisplayMode.Standar ? Expanded : ExpandedRingkas;
         var expandedNotification = mode == DisplayMode.Standar ? ExpandedNotification : ExpandedNotificationRingkas;
+        var expandedAgent = mode == DisplayMode.Standar ? ExpandedAgent : ExpandedAgentRingkas;
 
         return activity.State switch
         {
             ActivityState.Minimal => minimal,
             ActivityState.Compact => CompactFor(activity.Kind, mode),
-            _ => activity.Kind == ActivityKind.Notification ? expandedNotification : expanded,
+            _ => activity.Kind switch
+            {
+                ActivityKind.Agent => expandedAgent,
+                ActivityKind.Notification => expandedNotification,
+                _ => expanded,
+            },
         };
     }
 }

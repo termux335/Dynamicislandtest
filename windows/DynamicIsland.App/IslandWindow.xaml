@@ -124,6 +124,43 @@
             </Setter>
         </Style>
 
+        <!-- Tombol keputusan kartu agen; Allow memakai varian putih. -->
+        <Style x:Key="AgentButton" TargetType="Button">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="MinWidth" Value="84" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="Background" Value="#1FFFFFFF" />
+            <Setter Property="BorderBrush" Value="#33FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Pill" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="18" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Opacity" Value="0.72" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="PillButton" TargetType="Button">
             <Setter Property="Height" Value="40" />
             <Setter Property="Foreground" Value="#FFFFFF" />
@@ -348,6 +385,141 @@
                             AutomationProperties.Name="{Binding LabelMediaNext}"
                             ToolTip="{Binding LabelMediaNext}" />
                 </StackPanel>
+            </Grid>
+
+            <!-- Kartu izin agen (referensi Coucou): wajah, perintah, dan tiga keputusan. -->
+            <Grid Visibility="{Binding ShowsAgentCard, Converter={StaticResource BoolToVisibility}}"
+                  Margin="18,14" AutomationProperties.Name="{Binding AccessibilityLabel}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Wajah kapsul: bentuk lembut dengan dua mata, bukan logo pihak lain. -->
+                <Grid Width="58" Height="58" VerticalAlignment="Top">
+                    <Border Background="#FFF8EE" CornerRadius="18">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Ellipse Width="5" Height="6" Fill="#2A2420" Margin="0,0,7,0" />
+                                <Ellipse Width="5" Height="6" Fill="#2A2420" />
+                            </StackPanel>
+                            <Ellipse Width="7" Height="2" Fill="#E5B8A6" Opacity="0.8"
+                                     HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+                        </Grid>
+                    </Border>
+                    <Border Width="18" Height="18" Margin="0,-4,-4,0"
+                            Background="{DynamicResource AccentBrush}" CornerRadius="9"
+                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Visibility="{Binding HasAgentRequest, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="!" Foreground="#111111" FontSize="11" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </Grid>
+
+                <Grid Grid.Column="1" Margin="14,0,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Title}" Foreground="#FFFFFF" FontSize="15" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="220" />
+                        <TextBlock Grid.Column="1" Text="  ·  " Foreground="#FFB0B0B0" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Subtitle}" Foreground="#FFB0B0B0" FontSize="12"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+
+                    <!-- Chip sesi: beberapa terminal Claude Code bisa tampil bersamaan. -->
+                    <ItemsControl Grid.Row="1" ItemsSource="{Binding AgentSessions}" Margin="0,8,0,0"
+                                  Visibility="{Binding HasAgentSessions, Converter={StaticResource BoolToVisibility}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Click="AgentSession_Click" Height="22" MinWidth="0" Padding="9,0"
+                                        Margin="0,0,6,0" FontSize="10" FontWeight="SemiBold"
+                                        AutomationProperties.Name="{Binding Label}"
+                                        ToolTip="{Binding State}">
+                                    <Button.Content>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="6" Height="6" Fill="{Binding Dot}" Margin="0,0,5,0"
+                                                     VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Marker}" Margin="0,0,5,0" Opacity="0.8" />
+                                            <TextBlock Text="{Binding Label}" />
+                                        </StackPanel>
+                                    </Button.Content>
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource AgentButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="Background" Value="#FFFFFFFF" />
+                                                    <Setter Property="Foreground" Value="#FF111111" />
+                                                    <Setter Property="BorderBrush" Value="#FFFFFFFF" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding HasRequest}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Grid.Row="2" Background="#1C1C1E" BorderBrush="#2E2E30" BorderThickness="1"
+                            CornerRadius="12" Padding="12,9" Margin="0,9,0,0" MinHeight="42"
+                            Visibility="{Binding HasAgentCommand, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding AgentCommand}" Foreground="#F2F2F2"
+                                   FontFamily="Consolas, Cascadia Mono, Courier New" FontSize="12"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </Border>
+
+                    <ItemsControl Grid.Row="3" ItemsSource="{Binding AgentActions}" Margin="0,12,0,0"
+                                  VerticalAlignment="Bottom"
+                                  Visibility="{Binding HasAgentActions, Converter={StaticResource BoolToVisibility}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Click="Action_Click" Margin="0,0,8,0"
+                                        Content="{Binding Label}"
+                                        AutomationProperties.Name="{Binding Label}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource AgentButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Id}" Value="agent.approve">
+                                                    <Setter Property="Background" Value="#FFFFFFFF" />
+                                                    <Setter Property="Foreground" Value="#FF111111" />
+                                                    <Setter Property="BorderBrush" Value="#FFFFFFFF" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Id}" Value="agent.submit">
+                                                    <Setter Property="Background" Value="#FFFFFFFF" />
+                                                    <Setter Property="Foreground" Value="#FF111111" />
+                                                    <Setter Property="BorderBrush" Value="#FFFFFFFF" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
             </Grid>
 
             <!-- Aksi cepat (Tahap 3): panel 312 x 64 dari tekan-tahan 500 ms. -->

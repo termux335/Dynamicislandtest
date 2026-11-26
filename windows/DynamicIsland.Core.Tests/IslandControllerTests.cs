@@ -66,6 +66,20 @@ public class IslandControllerTests
     }
 
     [Fact]
+    public void PinnedCardStaysExpandedWithoutInteraction()
+    {
+        var (controller, clock) = Create();
+        controller.Handle(new IslandEvent.Upsert(new Activity(
+            "agent", ActivityKind.Agent, title: "Claude Code", pinned: true)));
+        controller.TapPrimary();
+
+        clock.Advance(TimeSpan.FromMinutes(5));
+        controller.Tick();
+
+        Assert.Equal(ActivityState.Expanded, controller.Presentation.Primary?.State);
+    }
+
+    [Fact]
     public void InteractionRestartsTheAutoCollapseClock()
     {
         var (controller, clock) = Create();

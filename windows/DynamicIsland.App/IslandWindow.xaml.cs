@@ -804,6 +804,16 @@ public partial class IslandWindow : Window
         e.Handled = true;
     }
 
+    private void AgentSession_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is AgentSessionChip chip)
+        {
+            ActionInvoked?.Invoke(new ActivityAction(chip.ActionId, chip.Label, "app"));
+        }
+
+        e.Handled = true;
+    }
+
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         Log.Write("pengaturan: dibuka dari menu");

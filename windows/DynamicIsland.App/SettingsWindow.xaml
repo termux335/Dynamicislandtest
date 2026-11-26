@@ -200,6 +200,9 @@
 
             <CheckBox x:Name="AssistantCheck" Content="{Binding LabelAssistant}" Margin="0,14,0,0" Checked="Assistant_Changed" Unchecked="Assistant_Changed" />
             <TextBlock Text="{Binding LabelAssistantNote}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+            <CheckBox x:Name="AssistantRememberCheck" Content="{Binding LabelAssistantRemember}" Margin="24,10,0,0"
+                      Checked="AssistantRemember_Changed" Unchecked="AssistantRemember_Changed" />
+            <TextBlock Text="{Binding LabelAssistantRememberNote}" Style="{StaticResource Muted}" Margin="24,4,0,0" />
 
             <CheckBox x:Name="PluginsCheck" Content="{Binding LabelPlugins}" Margin="0,14,0,0" Checked="Plugins_Changed" Unchecked="Plugins_Changed" />
             <TextBlock Text="{Binding LabelPluginsNote}" Style="{StaticResource Muted}" Margin="0,4,0,0" />

@@ -114,6 +114,7 @@ public partial class App : Application, IDisposable
             TickerEnabled = stage5C.TickerEnabled,
             TickerUrl = stage5C.TickerUrl ?? string.Empty,
             AssistantEnabled = stage5C.AssistantEnabled,
+            AssistantRememberChat = stage5C.AssistantRememberChat,
             PluginsEnabled = stage5C.PluginsEnabled,
             HumorBehaviors = settings.HumorBehaviors ?? new HumorSettings(),
         };
@@ -154,9 +155,25 @@ public partial class App : Application, IDisposable
                 case "meeting.back": microphoneMonitor?.BackToMeeting(); break;
                 case "notification.dismiss": notifications.DismissLatest(); break;
                 case "agent.approve": agentMonitor?.Respond(true); break;
+                case "agent.always": agentMonitor?.Respond(true, always: true); break;
                 case "agent.reject": agentMonitor?.Respond(false); break;
+                case "agent.question.cancel": agentMonitor?.Respond(false); break;
+                case "agent.submit": agentMonitor?.SubmitAnswer(); break;
+                case "agent.terminal":
+                    if (agentMonitor?.OpenTerminal() != true) Log.Write("agen: terminal tidak bisa dibuka");
+                    break;
+                case "agent.fallback": agentMonitor?.FallbackToTerminal(); break;
+                case "agent.diff": agentMonitor?.OpenDiff(); break;
                 default:
-                    if (action.Id.StartsWith("shortcut:", StringComparison.Ordinal))
+                    if (action.Id.StartsWith("agent.answer:", StringComparison.Ordinal))
+                    {
+                        agentMonitor?.Answer(action.Id);
+                    }
+                    else if (action.Id.StartsWith("agent.select:", StringComparison.Ordinal))
+                    {
+                        agentMonitor?.Select(action.Id["agent.select:".Length..]);
+                    }
+                    else if (action.Id.StartsWith("shortcut:", StringComparison.Ordinal))
                     {
                         OpenShortcut(action.Id["shortcut:".Length..]);
                     }
@@ -349,6 +366,13 @@ public partial class App : Application, IDisposable
         if (terminalStore.Load()) Log.Write($"terminal: {terminalStore.All.Count} perintah dimuat");
 
         agentMonitor = new AgentMonitor(controller, Dispatcher, text) { Enabled = model.AgentStatusEnabled };
+        agentMonitor.SessionsChanged += sessions => model.SetAgentSessions(sessions);
+        agentMonitor.DiffRequested += (title, diff) =>
+        {
+            var diffWindow = new DiffWindow(title, diff);
+            if (window is not null) diffWindow.Owner = window;
+            diffWindow.Show();
+        };
         agentMonitor.Start();
 
         tickerMonitor = new TickerMonitor(controller, Dispatcher, text);
@@ -756,7 +780,7 @@ public partial class App : Application, IDisposable
             return;
         }
 
-        var window = new AssistantWindow(model.Text, stage5C.AssistantEndpoint, stage5C.AssistantModel);
+        var window = new AssistantWindow(model.Text, stage5C.AssistantEndpoint, stage5C.AssistantModel, model.AssistantRememberChat);
 
         window.Closed += (_, _) =>
         {
@@ -1046,6 +1070,7 @@ public partial class App : Application, IDisposable
                 TickerEnabled = model.TickerEnabled,
                 TickerUrl = model.TickerUrl,
                 AssistantEnabled = model.AssistantEnabled,
+                AssistantRememberChat = model.AssistantRememberChat,
                 PluginsEnabled = model.PluginsEnabled,
             },
             HumorBehaviors: model.HumorBehaviors);

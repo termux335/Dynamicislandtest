@@ -8,13 +8,44 @@ pengguna dicatat di sini; detail teknis ada di riwayat git.
 
 ### Added
 
-- Relay hook Claude Code asli: **Pengaturan → Status agen AI** bisa memasang
-  hook ke `~/.claude/settings.json` (dengan cadangan `.bak`), meneruskan
-  `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, dan `SessionEnd`, lalu
-  menampilkan kartu izin dengan tombol **Setujui/Tolak** tanpa pindah jendela.
+- Kartu izin agen bergaya referensi Coucou: wajah kapsul, nama alat, status,
+  perintah monospace, dan tombol **Tolak/Izinkan/Selalu**. Kartu agen memakai
+  ukuran 560 x 176, tetap terbuka sampai dijawab, dan tetap muncul saat mode
+  tidak mengganggu hanya mengizinkan peringatan kritis.
+- Relay hook Claude Code multi-sesi: setiap terminal menulis
+  `%APPDATA%\DynamicIsland\agents\<sesi>.json` sendiri, dengan chip sesi, langkah
+  terakhir + diff baris, dan tombol **Terminal** untuk membuka folder kerja.
+  Hook meneruskan `UserPromptSubmit`, `PreToolUse`, `PostToolUse`,
+  `PermissionRequest`, dan `SessionEnd`; permintaan izin dan `AskUserQuestion`
+  tampil sebagai kartu dan dijawab lewat `hookSpecificOutput` yang benar.
   Tanpa kunci API; jawaban yang tidak datang dalam 25 detik dikembalikan sebagai
-  `ask` agar prompt normal Claude Code tetap muncul. Ada **Lepas Hook** dan
+  tanpa keputusan agar prompt normal Claude Code tetap muncul; tombol
+  **Terminal** memakai jalur `fallback` yang sama tanpa menunggu 25 detik.
+  **Selalu** menggemakan `permission_suggestions` sebagai `updatedPermissions`. Berkas
+  tunggal lama `agent-status.json` tetap didukung. Ada **Lepas Hook** dan
   **Uji Kartu Izin**.
+- **Diff** pada kartu agen membuka jendela baca-saja berisi hunk teks dengan
+  penanda `-`/`+`, konteks tiga baris, dan maksimal 80 baris lama/baru; Esc
+  menutup jendela.
+- **Terminal** juga tersedia pada kartu `AskUserQuestion`: hook langsung
+  menyerahkan jawaban ke prompt CLI, termasuk untuk jawaban teks bebas.
+- Asisten AI kini punya pilihan penyedia: OpenAI, Claude, Gemini, DeepSeek,
+  Qwen, Moonshot, Ollama, dan LM Studio. Request/response mengikuti protokol
+  masing-masing; penyedia lokal boleh tanpa kunci dan endpoint tetap bisa
+  diedit.
+- Jendela asisten menjadi chat multi-turn: riwayat gelembung per giliran,
+  konteks dikirim ulang ke penyedia, **Stop** membatalkan request, **Obrolan
+  baru** mengosongkan konteks, Enter mengirim, dan Shift+Enter membuat baris
+  baru.
+- `SessionEnd` kini menulis state `done`; kartu agen menampilkan **selesai**
+  beserta durasi selama sekitar 8 detik, lalu menghapus berkas sesi agar tidak
+  muncul lagi saat app dibuka ulang.
+- Riwayat chat asisten bisa disimpan opt-in di
+  `%APPDATA%\DynamicIsland\assistant-chat.json` (maksimal 40 pesan). Mematikan
+  opsi atau menekan **Obrolan baru** menghapus berkasnya; kunci API tidak ikut.
+  Chip sesi agen juga mendapat titik warna stabil per sesi.
+- Titik warna sesi dihitung dari ID sesi (tujuh warna), sehingga terminal yang
+  berbeda mudah dibedakan tanpa menyimpan data tambahan.
 - `release.ps1 -GitHubToken` mengunggah zip dan checksum ke GitHub Release
   `v<versi>`, membuat rilis dari commit aktif bila belum ada, dan mengganti aset
   bernama sama sehingga aman dijalankan ulang.

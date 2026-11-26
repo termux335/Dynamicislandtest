@@ -126,7 +126,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged
     /// <summary>Saklar fitur dua kapsul (Tahap 3) di menu klik kanan.</summary>
     public bool ShowsSecondary => controller.ShowsSecondary;
 
-    public string SecondaryGlyph => Secondary?.Id == AgentMonitor.ActivityId ? "\u2728" : Secondary is null ? string.Empty : Glyphs.For(Secondary.Kind);
+    public string SecondaryGlyph => Secondary?.Kind == ActivityKind.Agent ? "\u2728" : Secondary is null ? string.Empty : Glyphs.For(Secondary.Kind);
 
     public double SecondaryWidth => IslandMetrics.SecondaryFor(presentation.Mode).Width;
 
@@ -578,6 +578,14 @@ public sealed class IslandViewModel : INotifyPropertyChanged
         set { if (assistantEnabled == value) return; assistantEnabled = value; RaiseAll(); }
     }
 
+    private bool assistantRememberChat;
+
+    public bool AssistantRememberChat
+    {
+        get => assistantRememberChat;
+        set { if (assistantRememberChat == value) return; assistantRememberChat = value; RaiseAll(); }
+    }
+
     private bool pluginsEnabled;
 
     public bool PluginsEnabled
@@ -619,6 +627,10 @@ public sealed class IslandViewModel : INotifyPropertyChanged
     public string LabelAssistant => text.Get("settings.assistant");
 
     public string LabelAssistantNote => text.Get("settings.assistantNote");
+
+    public string LabelAssistantRemember => text.Get("settings.assistantRemember");
+
+    public string LabelAssistantRememberNote => text.Get("settings.assistantRememberNote");
 
     public string LabelPlugins => text.Get("settings.plugins");
 
@@ -758,6 +770,33 @@ public sealed class IslandViewModel : INotifyPropertyChanged
 
     public bool IsMedia => Primary?.Kind == ActivityKind.Media;
 
+    /// <summary>Kartu agen memakai tata letak Coucou: wajah, perintah, tiga tombol.</summary>
+    public bool IsAgent => Primary?.Kind == ActivityKind.Agent;
+
+    public bool HasAgentRequest => IsAgent && Primary?.IsCritical == true;
+
+    /// <summary>Hanya aksi keputusan agen; tanpa pintasan aplikasi.</summary>
+    public IReadOnlyList<ActivityAction> AgentActions => Primary?.Actions ?? Array.Empty<ActivityAction>();
+
+    public bool HasAgentActions => IsAgent && AgentActions.Count > 0;
+
+    /// <summary>Chip sesi agen; hanya ditampilkan bila ada lebih dari satu sesi.</summary>
+    public IReadOnlyList<AgentSessionChip> AgentSessions { get; private set; } = Array.Empty<AgentSessionChip>();
+
+    public bool HasAgentSessions => AgentSessions.Count > 1;
+
+    public void SetAgentSessions(IReadOnlyList<AgentSessionChip> sessions)
+    {
+        AgentSessions = sessions;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AgentSessions)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasAgentSessions)));
+    }
+
+    /// <summary>Perintah/berkas yang sedang diminta izinnya.</summary>
+    public string AgentCommand => Caption;
+
+    public bool HasAgentCommand => HasCaption;
+
     /// <summary>Status putar dibaca dari glyph aksi yang dipakai MediaMonitor.</summary>
     public bool MediaPlaying =>
         Primary?.Actions.FirstOrDefault(action => action.Id == "media-toggle")?.Glyph == "pause";
@@ -792,7 +831,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged
             : $"{(int)span.TotalMinutes}:{span.Seconds:00}";
     }
 
-    public string Glyph => Primary?.Id == AgentMonitor.ActivityId ? "\u2728" : Primary is null ? string.Empty : Glyphs.For(Primary.Kind);
+    public string Glyph => Primary is null ? string.Empty : Glyphs.For(Primary.Kind);
 
     /// <summary>Aksi aktivitas plus dua pintasan aplikasi di kartu expanded.</summary>
     public IReadOnlyList<ActivityAction> Actions =>
@@ -828,8 +867,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged
     /// <summary>Kartu media memakai tata letak sendiri: judul, lirik, timeline, kontrol.</summary>
     public bool ShowsMediaCard => ShowsExpandedLayer && IsMedia;
 
+    /// <summary>Kartu izin agen bergaya Coucou.</summary>
+    public bool ShowsAgentCard => ShowsExpandedLayer && IsAgent;
+
     /// <summary>Kartu umum untuk timer, rapat, notifikasi, unduhan, dan kalender.</summary>
-    public bool ShowsGenericCard => ShowsExpandedLayer && !IsMedia;
+    public bool ShowsGenericCard => ShowsExpandedLayer && !IsMedia && !IsAgent;
 
     /// <summary>Kapsul kedua disembunyikan saat panel shelf atau aksi cepat terbuka.</summary>
     public bool ShowSecondaryCapsule => HasSecondary && !OverlayOpen;
@@ -1162,6 +1204,7 @@ internal static class Glyphs
         ActivityKind.Calendar => "\u25A6",
         ActivityKind.Battery => "\u25AE",
         ActivityKind.Device => "\u2248",
+        ActivityKind.Agent => "\u2728",
         _ => "\u25CF",
     };
 }
